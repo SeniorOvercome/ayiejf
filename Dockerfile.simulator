@@ -1,0 +1,49 @@
+# ==============================================================
+# Stage 1: Builder (installs production dependencies with uv)
+# ==============================================================
+FROM python:3.14-slim AS builder
+
+# Copy pinned uv binaries from the official Astral image
+COPY --from=ghcr.io/astral-sh/uv:0.13.15 /uv /uvx /bin/
+
+ENV UV_COMPILE_BYTECODE=1 \
+    UV_LINK_MODE=copy \
+    UV_PYTHON_DOWNLOADS=never
+
+WORKDIR /app
+
+# Copy only dependency manifests first to maximize layer caching
+COPY pyproject.toml uv.lock /app/
+
+# Install production dependencies into /app/.venv without retaining uv cache
+RUN uv sync --frozen --no-dev --no-install-project --no-cache
+
+# ==============================================================
+# Stage 2: Runtime (lean, non-root production image)
+# ==============================================================
+FROM python:3.14-slim AS runtime
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    OTEL_INSTRUMENTATION_A2A_SDK_ENABLED=false \
+    PATH="/app/.venv/bin:$PATH"
+
+RUN useradd --create-home --uid 10001 --shell /usr/sbin/nologin appuser
+
+WORKDIR /app/agentic_trading
+
+# Copy pre-built virtual environment and service source (root-owned, read-only for appuser)
+COPY --from=builder /app/.venv /app/.venv
+COPY __init__.py .
+COPY common/ ./common/
+COPY simulator/ ./simulator/
+
+USER 10001:10001
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD ["python", "-c", "import os, urllib.request; port = os.environ.get('PORT') or '8000'; urllib.request.urlopen(f'http://127.0.0.1:{port}/health', timeout=3)"]
+
+# Use sh -c with exec so $PORT is expanded and uvicorn receives SIGTERM as PID 1
+CMD ["sh", "-c", "exec uvicorn simulator.main:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers"]

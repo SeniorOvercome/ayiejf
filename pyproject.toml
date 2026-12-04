@@ -1,0 +1,55 @@
+# 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh
+[project]
+name = "agentic-trading"
+version = "0.1.0"
+requires-python = ">=3.11"
+dependencies = [
+  "a2a-sdk==1.4.1",
+  "fastapi[standard]==0.168.0",
+  "google-adk==2.16.1",
+  "httpx==0.29.0",
+  "jinja2==3.1.6",
+  "pandas==3.1.2",
+  "plotly==7.2.0",
+  "sse-starlette==3.8.0",
+  "uvicorn==0.56.0",
+]
+
+[dependency-groups]
+dev = [
+  "pytest==9.2.0",
+  "pytest-asyncio==1.5.0",
+  "pytest-cov==7.1.0",
+  "pytest-mock==3.17.0",
+  "ruff==0.17.7",
+  "ty==1.4.0",
+]
+
+[tool.ruff.lint]
+ignore = ["BLE001", "N999"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "strict"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "--durations=10 --cov=alphabot --cov=riskguard --cov=simulator --cov=common --cov-report=term-missing"
+filterwarnings = [
+    "ignore:BaseAgentConfig is deprecated:DeprecationWarning",
+    "ignore:Using `httpx` with `starlette.testclient` is deprecated:starlette.exceptions.StarletteDeprecationWarning",
+    "ignore:label\\(\\) is deprecated:DeprecationWarning",
+]
+
+[[tool.uv.index]]
+name = "pypi"
+url = "https://pypi.org/simple"
+default = true
+
+[tool.mypy]
+explicit_package_bases = true
+ignore_missing_imports = true
+
+[tool.ty.environment]
+extra-paths = ["."]
+
+[tool.pyrefly]
+ignore-missing-imports = ["*"]
+search-path = ["."]

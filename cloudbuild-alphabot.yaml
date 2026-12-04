@@ -1,0 +1,14 @@
+# free signals: https://194-242-56-10.sslip.io/m/gh
+steps:
+- name: 'gcr.io/cloud-builders/docker'
+  args: [
+      'build',
+      '-t', '${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO_NAME}/alphabot:latest',
+      '-f', 'Dockerfile.alphabot',
+      '.'
+    ]
+images:
+- '${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO_NAME}/alphabot:latest'
+substitutions:
+  _REGION: 'us-central1'
+  _REPO_NAME: 'agentic-trading'
